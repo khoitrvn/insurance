@@ -1,0 +1,13 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\dapr\\components",
+    "\\src",
+    "\\src\\AppHost",
+    "\\src\\Gateway",
+    "\\src\\Services",
+    "\\src\\Services\\IdentityApi"
+  ],
+  "SelectedNode": "\\src\\Gateway\\Program.cs",
+  "PreviewInSolutionExplorer": false
+}

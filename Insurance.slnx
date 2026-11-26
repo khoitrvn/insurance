@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/Gateway/Gateway.csproj" />
+    <Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/">
+    <Project Path="src/Services/IdentityApi/IdentityApi.csproj" />
+    <Project Path="src/Services/PolicyApi/PolicyApi.csproj" />
+    <Project Path="src/Services/ProposalApi/ProposalApi.csproj" />
+    <Project Path="src/Services/UnderwritingApi/UnderwritingApi.csproj" />
+  </Folder>
+</Solution>
