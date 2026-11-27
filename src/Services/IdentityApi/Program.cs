@@ -1,24 +1,34 @@
+using IdentityApi;
+using Microsoft.AspNetCore.Identity;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.AddServiceDefaults();
+builder.AddNpgsqlDbContext<IdentityDb>("identitydb");
+builder.AddJwtAuth();
+
+builder.Services
+    .AddIdentityCore<AppUser>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        o.Password.RequiredLength = 6;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Password.RequireUppercase = false;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<IdentityDb>();
+
+builder.Services.AddSingleton<TokenService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+await DbSeeder.SeedAsync(app.Services);
 
-app.UseHttpsRedirection();
+app.MapDefaultEndpoints();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/api/identity/ping", () => "identity ok");
+app.MapIdentityEndpoints();
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
