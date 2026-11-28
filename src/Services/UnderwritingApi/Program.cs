@@ -2,6 +2,8 @@ using Dapr;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+builder.AddJwtAuth();
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -9,6 +11,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddDaprClient();
 
 var app = builder.Build();
+app.MapDefaultEndpoints();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -16,9 +21,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-//app.UseHttpsRedirection();
-
 app.MapGet("/api/uw-cases/ping", () => "underwriting ok");
+app.MapGet("/api/uw-cases/secure-ping", () => "underwriting secure ok")
+    .RequireAuthorization(p => p.RequireRole("Admin", "Underwriter"));
+
 app.UseCloudEvents();
 app.MapSubscribeHandler();
 
@@ -39,8 +45,3 @@ app.MapPost("/events/uw-requested-dlq",
     });
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

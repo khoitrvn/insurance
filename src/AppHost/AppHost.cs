@@ -4,13 +4,13 @@ using CommunityToolkit.Aspire.Hosting.Dapr;
 var builder = DistributedApplication.CreateBuilder(args);
 builder.AddDapr();
 
-// Mật khẩu CỐ ĐỊNH: nếu dùng WithDataVolume mà để Aspire random password,
-// lần chạy thứ hai sẽ lỗi đăng nhập vì volume giữ password cũ.
+// FIXED passwords: with WithDataVolume, a random Aspire password makes the second run
+// fail to log in because the volume keeps the old password.
 var pgPass = builder.AddParameter("pg-pass", "postgres", secret: true);
 var mongoPass = builder.AddParameter("mongo-pass", "mongo", secret: true);
 var rbUser = builder.AddParameter("rabbit-user", "guest");
 var rbPass = builder.AddParameter("rabbit-pass", "guest", secret: true);
-var jwtKey = builder.AddParameter("jwt-key", secret: true);   // ≥ 32 ký tự
+var jwtKey = builder.AddParameter("jwt-key", secret: true);   // >= 32 characters
 
 var pg = builder.AddPostgres("pg", password: pgPass)
     .WithDataVolume().WithPgAdmin().WithLifetime(ContainerLifetime.Persistent);
@@ -56,7 +56,7 @@ var gateway = builder.AddDotnetProject("gateway", "../Gateway/Gateway.csproj")
     .WithReference(uw).WithReference(policy)
     .WithExternalHttpEndpoints();
 
-builder.AddJavaScriptApp("web", "../../web", "start")           // bản cũ: AddNpmApp
+builder.AddJavaScriptApp("web", "../../web", "start")           // older Aspire: AddNpmApp
     .WaitFor(gateway)
     .WithHttpEndpoint(port: 4200, isProxied: false);
 
