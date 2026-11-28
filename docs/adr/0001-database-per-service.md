@@ -1,14 +1,14 @@
-# 0001. One database per service
+# 0001. Mỗi service một database
 
-Status: Accepted
+Trạng thái: Chấp nhận
 
-## Context
-The goal is to learn microservices with DDD: each bounded context must own its data model and be deployable independently.
+## Bối cảnh
+Mục tiêu là học microservice theo DDD: mỗi bounded context phải tự quyết định mô hình dữ liệu và triển khai độc lập.
 
-## Decision
-Each service owns its own database: `identitydb`, `uwdb`, `policydb` (Postgres), `proposaldb` (MongoDB), declared in `src/AppHost/AppHost.cs`. No service reads or writes another service's database, even when they share a Postgres server.
+## Quyết định
+Mỗi service sở hữu database riêng: `identitydb`, `uwdb`, `policydb` (Postgres), `proposaldb` (MongoDB). Khai báo trong `src/AppHost/AppHost.cs`. Không service nào đọc hay ghi database của service khác, kể cả khi chung một server Postgres.
 
-## Consequences
-- Data needed from another context arrives through events (kept as a local copy) or through Dapr service invocation.
-- No cross-service transactions; consistency is eventual.
-- Reports spanning several contexts need their own read model.
+## Hệ quả
+- Dữ liệu cần từ context khác phải đến qua event (lưu bản sao cục bộ) hoặc qua Dapr service invocation.
+- Không có transaction xuyên service; tính nhất quán là eventual consistency.
+- Báo cáo tổng hợp nhiều context phải xây read model riêng.

@@ -1,40 +1,40 @@
-# Event catalog
+# Danh mục event
 
-All events go through Dapr pub/sub, component `pubsub` (RabbitMQ). Dapr wraps payloads in CloudEvents (with `id`, `source`, `type`, `time`).
+Mọi event đi qua Dapr pub/sub, component `pubsub` (RabbitMQ). Dapr bọc payload trong CloudEvents (có sẵn `id`, `source`, `type`, `time`).
 
-## Conventions
+## Quy ước
 
-- Topic name: `<source-context>.<what-happened>`, lowercase, words joined by `-`, past tense or event noun. Example: `underwriting.case-decided`.
-- Dead letter: `<topic>.dlq`; every subscriber has a DLQ endpoint that logs.
-- Each event has its own C# record payload carrying enough data that the consumer never calls back the publisher (event-carried state transfer).
-- Changing a payload: only add fields (never remove or change meaning). For a breaking change, create a new topic with a `.v2` suffix.
-- Every handler must be **idempotent**: use a business unique key (e.g. `ProposalId`) to ignore duplicates.
+- Tên topic: `<context nguồn>.<việc đã xảy ra>`, viết thường, nối bằng `-`, thì quá khứ hoặc danh từ sự kiện. Ví dụ `underwriting.case-decided`.
+- Dead letter: `<topic>.dlq`, mỗi subscriber có một endpoint nhận DLQ để ghi log.
+- Payload là record C# riêng cho từng event, chứa đủ dữ liệu để bên nhận không phải gọi ngược bên gửi (event-carried state transfer).
+- Khi đổi payload: chỉ thêm field (không xóa, không đổi nghĩa). Đổi lớn thì tạo topic mới có hậu tố `.v2`.
+- Mọi handler phải **idempotent**: dùng unique key nghiệp vụ (ví dụ `ProposalId`) để bỏ qua bản trùng.
 
-How to write publishers and subscribers, retry and return codes: see the Pub/sub rules in `CLAUDE.md` and `dapr/components/resiliency.yaml`.
+Cách viết publisher, subscriber, retry và mã trả về: xem phần Rules trong `CLAUDE.md` và `dapr/components/resiliency.yaml`.
 
-## End-to-end flow (proposed)
+## Luồng end-to-end (đề xuất)
 
 ```
 Member            Proposal                Underwriting               Policy
   │ submit ─────▶ Submitted
-  │               └─ proposal.uw-requested ─▶ open UwCase (Open)
-  │                                         underwriter decides
-  │               Completed ◀─ underwriting.case-decided ─▶ issue Policy
+  │               └─ proposal.uw-requested ─▶ mở UwCase (Open)
+  │                                         Underwriter quyết định
+  │               Completed ◀─ underwriting.case-decided ─▶ phát hành Policy
   │                                                        └─ policy.issued
-  │ view policy ────────────────────────────────────────────▶ /api/policies/mine
+  │ xem policy ─────────────────────────────────────────────▶ /api/policies/mine
 ```
 
-## Catalog
+## Danh sách
 
-| Topic | Publisher | Subscribers | Status |
+| Topic | Publisher | Subscriber | Trạng thái |
 |---|---|---|---|
-| `proposal.uw-requested` | Proposal | Underwriting | Tested with a minimal payload |
-| `underwriting.case-decided` | Underwriting | Proposal, Policy | Proposed |
-| `policy.issued` | Policy | (none yet; later maybe Notification) | Proposed |
+| `proposal.uw-requested` | Proposal | Underwriting | Đã chạy thử với payload tối giản |
+| `underwriting.case-decided` | Underwriting | Proposal, Policy | Đề xuất |
+| `policy.issued` | Policy | (chưa ai, sau này có thể là Notification) | Đề xuất |
 
 ### proposal.uw-requested
 
-Currently `POST /api/proposals/test-publish` sends `{ ProposalId }`. Proposed payload:
+Hiện tại `POST /api/proposals/test-publish` gửi `{ ProposalId }`. Payload đề xuất:
 ```json
 {
   "proposalId": "guid",

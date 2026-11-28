@@ -1,14 +1,14 @@
-# 0004. Proposal uses MongoDB
+# 0004. Proposal dùng MongoDB
 
-Status: Accepted (the reasoning is inferred from the design and needs confirmation)
+Trạng thái: Chấp nhận (phần lý do là suy đoán từ thiết kế, cần bạn xác nhận)
 
-## Context
-A proposal is an aggregate made of the application and its list of insured members, always read and written together. Member details may vary by plan.
+## Bối cảnh
+Proposal là một aggregate gồm hồ sơ và danh sách insured member, luôn được đọc và ghi cùng nhau. Thông tin từng member có thể khác nhau theo gói bảo hiểm.
 
-## Decision
-ProposalApi stores each proposal as one MongoDB document (`proposaldb`) with the member list embedded. The other contexts use Postgres.
+## Quyết định
+ProposalApi lưu mỗi proposal là một document MongoDB (`proposaldb`), danh sách member nằm trong document. Các context còn lại dùng Postgres.
 
-## Consequences
-- One aggregate is one document: writing the whole aggregate is atomic, matching the DDD aggregate boundary.
-- The member data shape can change without migrations.
-- The system runs two kinds of database, which costs more to operate but is a chance to learn polyglot persistence.
+## Hệ quả
+- Một aggregate là một document: ghi nguyên aggregate là một thao tác atomic, khớp với ranh giới aggregate của DDD.
+- Dễ thay đổi cấu trúc dữ liệu member mà không cần migration.
+- Hệ thống có hai loại database, tốn công vận hành hơn nhưng là dịp để học polyglot persistence.

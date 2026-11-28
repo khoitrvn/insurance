@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code in this repository. Keep this file short; details live in `docs/`.
+Guidance for Claude Code in this repository. Keep this file short; details live in `docs/` (written in Vietnamese).
 
 ## What this is
 
@@ -22,7 +22,7 @@ only Identity has business code. The owner is learning, so explain design choice
 | A design decision | `docs/adr/` (add a new ADR for any significant new decision) |
 
 `docs/domain/proposal.md`, `underwriting.md`, `policy.md` are **proposals, not settled design**. Check their
-"Open questions" with the owner before coding against them.
+"Câu hỏi mở" (open questions) with the owner before coding against them.
 
 ## Commands
 
@@ -80,4 +80,7 @@ When a milestone is verified, update `docs/progress.md`. When a domain design is
 
 ## Language
 
-Everything in the repo is English: code, comments, docs, commit messages, scripts. (The owner may chat in Vietnamese.)
+- Code, code comments, scripts (`.ps1`), commit messages: **English**.
+- Docs in `docs/`: **Vietnamese** (the owner learns faster that way). Keep code identifiers, topic names and
+  technical terms (aggregate, event, UW case...) in English inside the Vietnamese text.
+- This CLAUDE.md: English.

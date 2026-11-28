@@ -1,46 +1,46 @@
 # Identity context
 
-Status: **implemented** (`src/Services/IdentityApi`). This file describes the existing code.
+Trạng thái: **đã code** (`src/Services/IdentityApi`). File này mô tả code hiện có.
 
-## Responsibility
+## Trách nhiệm
 
-Manage users and roles, authenticate, issue JWTs. Other contexts never call Identity at runtime: they only read token claims.
+Quản lý user và role, xác thực, cấp JWT. Các context khác không gọi Identity lúc chạy: họ chỉ đọc claim trong token.
 
 ## Ubiquitous language
 
-| Term | Meaning | In code |
+| Thuật ngữ | Nghĩa | Trong code |
 |---|---|---|
-| User | A login account | `AppUser` (extends `IdentityUser`) |
-| Member | A person's identity across the whole system | `AppUser.MemberId` (Guid), claim `member_id` |
-| Role | Permission group: Admin, Underwriter, Member | `Roles.cs` |
+| User | Tài khoản đăng nhập | `AppUser` (kế thừa `IdentityUser`) |
+| Member | Định danh của một người trong toàn hệ thống | `AppUser.MemberId` (Guid), claim `member_id` |
+| Role | Nhóm quyền: Admin, Underwriter, Member | `Roles.cs` |
 
-## Rules
+## Quy tắc
 
-- Email is unique (`RequireUniqueEmail`). Passwords are at least 6 characters.
-- Each user has exactly one role (changing role removes the old one, then assigns the new one).
-- `MemberId` is generated once when the user is created and never changes. **Other contexts reference people by `member_id`, not `sub`.**
-- Only Admin can list users, create users and change roles.
+- Email là duy nhất (`RequireUniqueEmail`). Mật khẩu tối thiểu 6 ký tự.
+- Mỗi user có đúng một role (đổi role thì xóa role cũ rồi gán role mới).
+- `MemberId` sinh một lần lúc tạo user và không đổi. **Các context khác tham chiếu người dùng bằng `member_id`, không dùng `sub`.**
+- Chỉ Admin được xem danh sách, tạo user, đổi role.
 
 ## JWT
 
-HS256, issuer and audience `insurance`, expires after 8 hours, signed with `Jwt:Key` (passed in by AppHost as `Jwt__Key`).
-Claims use short names (`MapInboundClaims = false`): `sub` (user id), `email`, `member_id`, `role`.
+HS256, issuer và audience `insurance`, hết hạn sau 8 giờ, ký bằng `Jwt:Key` (AppHost truyền vào qua `Jwt__Key`).
+Claim dùng tên ngắn (`MapInboundClaims = false`): `sub` (user id), `email`, `member_id`, `role`.
 Code: `TokenService.cs`, `src/ServiceDefaults/JwtExtensions.cs`.
 
 ## API
 
-| Method | Path | Access |
+| Method | Đường dẫn | Quyền |
 |---|---|---|
-| POST | `/api/identity/login` | Anyone |
-| GET | `/api/identity/me` | Authenticated |
+| POST | `/api/identity/login` | Ai cũng gọi được |
+| GET | `/api/identity/me` | Đã đăng nhập |
 | GET | `/api/identity/users` | Admin |
 | POST | `/api/identity/users` | Admin |
 | PUT | `/api/identity/users/{id}/role` | Admin |
 
-## Events
+## Event
 
-None published yet. One may be needed later, e.g. `identity.user-created` if another context needs to know about new members.
+Chưa publish event nào. Có thể cần sau này, ví dụ `identity.user-created` nếu context khác cần biết có member mới.
 
-## Storage
+## Lưu trữ
 
-Postgres `identitydb`, ASP.NET Core Identity schema. Uses `EnsureCreated` (no migrations yet). `DbSeeder.cs` seeds 3 roles and 3 dev accounts.
+Postgres `identitydb`, schema của ASP.NET Core Identity. Đang dùng `EnsureCreated` (chưa có migrations). Seed 3 role và 3 tài khoản dev trong `DbSeeder.cs`.

@@ -1,67 +1,67 @@
 # Proposal context
 
-Status: **no business code yet.** Everything below is a **design proposal** to confirm or change before coding. "Open questions" are decisions for the owner.
+Trạng thái: **chưa có code nghiệp vụ.** Nội dung dưới đây là **đề xuất thiết kế**, cần bạn xác nhận hoặc sửa trước khi code. Các mục "Câu hỏi mở" là chỗ cần bạn quyết định.
 
-## Responsibility
+## Trách nhiệm
 
-Take in insurance proposals with their list of insured members, up to sending them to underwriting.
+Tiếp nhận hồ sơ yêu cầu bảo hiểm (proposal) cùng danh sách người được bảo hiểm, cho đến khi gửi đi thẩm định.
 
 ## Ubiquitous language
 
-| Term | Meaning |
+| Thuật ngữ | Nghĩa |
 |---|---|
-| Proposal | An application for insurance created by a member |
-| Proposer | The member who created the proposal (from the `member_id` claim) |
-| Insured member | A person to be insured under the proposal |
-| Submit | Send the proposal to underwriting; it can no longer be edited afterwards |
+| Proposal | Hồ sơ yêu cầu bảo hiểm do một member lập |
+| Proposer | Member lập proposal (lấy từ claim `member_id`) |
+| Insured member | Một người được bảo hiểm trong proposal |
+| Submit | Gửi proposal đi thẩm định; sau đó không sửa được nữa |
 
-## Aggregate (proposed)
+## Aggregate (đề xuất)
 
-**Proposal** (aggregate root, one MongoDB document)
+**Proposal** (aggregate root, một document MongoDB)
 - `Id`, `ProposerMemberId`, `Status`, `CreatedAt`, `SubmittedAt`
-- `Members`: list of `InsuredMember` (child entity): `MemberId` or personal details, full name, date of birth, `Plan`, `SumInsured`
+- `Members`: danh sách `InsuredMember` (entity con): `MemberId` hoặc thông tin cá nhân, họ tên, ngày sinh, gói bảo hiểm (`Plan`), số tiền bảo hiểm (`SumInsured`)
 
-States:
+Trạng thái:
 ```
-Draft ──submit──▶ Submitted ──(UW picks up)──▶ UnderReview ──(decision)──▶ Completed
+Draft ──submit──▶ Submitted ──(UW nhận)──▶ UnderReview ──(có quyết định)──▶ Completed
   │
   └──withdraw──▶ Withdrawn
 ```
 
-## Rules (proposed)
+## Quy tắc (đề xuất)
 
-- Editable only in `Draft`. All changes go through aggregate methods, never by setting fields directly.
-- Submit requires at least one insured member, each with all required details.
-- Only the proposer (or Admin) can view and edit their proposal.
-- Submit saves the document and publishes the event as one logical operation (consider an outbox, see open questions).
+- Chỉ sửa được khi ở `Draft`. Mọi thay đổi đi qua method của aggregate, không sửa field trực tiếp.
+- Submit cần ít nhất một insured member, và mọi member có đủ thông tin bắt buộc.
+- Chỉ proposer (hoặc Admin) xem và sửa proposal của mình.
+- Submit lưu document và publish event trong cùng một thao tác logic (cân nhắc outbox, xem câu hỏi mở).
 
-## Events
+## Event
 
-| Direction | Event | When |
+| Hướng | Event | Khi nào |
 |---|---|---|
-| Publish | `proposal.uw-requested` | The proposal is submitted |
-| Consume | `underwriting.case-decided` | To move the proposal to `Completed` |
+| Publish | `proposal.uw-requested` | Proposal được submit |
+| Consume | `underwriting.case-decided` | Để chuyển proposal sang `Completed` |
 
-Payload details: [../events.md](../events.md).
+Chi tiết payload: [../events.md](../events.md).
 
-## API (proposed)
+## API (đề xuất)
 
-| Method | Path | Access |
+| Method | Đường dẫn | Quyền |
 |---|---|---|
 | POST | `/api/proposals` | Member |
 | GET | `/api/proposals/mine` | Member |
-| GET | `/api/proposals/{id}` | Proposer or Admin |
-| POST | `/api/proposals/{id}/members` | Proposer, while `Draft` |
-| DELETE | `/api/proposals/{id}/members/{memberId}` | Proposer, while `Draft` |
+| GET | `/api/proposals/{id}` | Proposer hoặc Admin |
+| POST | `/api/proposals/{id}/members` | Proposer, khi `Draft` |
+| DELETE | `/api/proposals/{id}/members/{memberId}` | Proposer, khi `Draft` |
 | POST | `/api/proposals/{id}/submit` | Proposer |
-| POST | `/api/proposals/{id}/withdraw` | Proposer, while `Draft` |
+| POST | `/api/proposals/{id}/withdraw` | Proposer, khi `Draft` |
 
-## Storage
+## Lưu trữ
 
-MongoDB `proposaldb`, collection `proposals`, one document per proposal (the member list is embedded). Why MongoDB: [../adr/0004-proposal-mongodb.md](../adr/0004-proposal-mongodb.md).
+MongoDB `proposaldb`, collection `proposals`, một document cho mỗi proposal (cả danh sách member nằm trong document). Lý do chọn MongoDB: [../adr/0004-proposal-mongodb.md](../adr/0004-proposal-mongodb.md).
 
-## Open questions
+## Câu hỏi mở
 
-1. Is every insured member an existing user (with a `member_id`), or can it be a relative without an account?
-2. Is a proposal individual/family, or a group policy (a company insuring its employees)?
-3. Is an outbox needed to guarantee "saved means published", or is that risk acceptable for a learning project?
+1. Insured member có phải luôn là user đã có tài khoản (có `member_id`), hay có thể là người thân chưa có tài khoản?
+2. Một proposal là cá nhân/gia đình hay hợp đồng nhóm (công ty mua cho nhân viên)?
+3. Có cần outbox để bảo đảm "lưu xong thì chắc chắn publish" không, hay chấp nhận rủi ro ở bản học?

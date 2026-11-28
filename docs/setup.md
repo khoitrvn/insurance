@@ -1,57 +1,57 @@
-# Setup and running
+# Cài đặt và chạy
 
-## One-time machine setup
+## Cài một lần trên máy
 
-1. .NET SDK with `net10.0` support.
-2. Docker Desktop, in the Running state.
-3. Node.js and Angular CLI: `npm i -g @angular/cli`.
-4. Aspire CLI: `Invoke-Expression "& { $(Invoke-RestMethod https://aspire.dev/install.ps1) }"`, open a new terminal, check with `aspire --version`.
-5. Dapr CLI, with the folder containing `dapr.exe` on PATH.
-6. `dapr init` (Docker must be running). This is the step most often missed: without it every sidecar dies because `daprd.exe` is not found. Check: `dapr --version` shows both the CLI and the Runtime version.
+1. .NET SDK hỗ trợ `net10.0`.
+2. Docker Desktop, trạng thái Running.
+3. Node.js và Angular CLI: `npm i -g @angular/cli`.
+4. Aspire CLI: `Invoke-Expression "& { $(Invoke-RestMethod https://aspire.dev/install.ps1) }"`, mở terminal mới, kiểm tra `aspire --version`.
+5. Dapr CLI, thư mục chứa `dapr.exe` nằm trong PATH.
+6. `dapr init` (Docker phải đang chạy). Hay bị quên nhất: thiếu bước này mọi sidecar chết vì không tìm thấy `daprd.exe`. Kiểm tra: `dapr --version` hiện cả CLI lẫn Runtime version.
 
-Set the JWT secret (once):
+Đặt secret JWT (một lần):
 ```
-dotnet user-secrets set "Parameters:jwt-key" "<random string, 32+ characters>" --project src/AppHost
+dotnet user-secrets set "Parameters:jwt-key" "<chuỗi ngẫu nhiên từ 32 ký tự>" --project src/AppHost
 ```
 
-`init.ps1` is the scaffolding script for the solution (safe to re-run). It is only needed to rebuild the solution from scratch.
+`init.ps1` là script dựng khung solution (chạy lại nhiều lần được). Chỉ cần khi dựng lại từ đầu.
 
-## Running
+## Chạy
 
 ```
-aspire run          # from the repo root, runs the whole system
+aspire run          # ở thư mục gốc, chạy toàn bộ hệ thống
 dotnet build src/AppHost
-cd web; npm start   # Angular only
-cd web; npm test    # Angular tests (Vitest)
+cd web; npm start   # chỉ Angular
+cd web; npm test    # test Angular (Vitest)
 ```
 
-Infrastructure containers use `ContainerLifetime.Persistent`, so they keep running after Ctrl+C. Stop them with `docker stop`.
+Container hạ tầng đặt `ContainerLifetime.Persistent`, nên vẫn chạy sau Ctrl+C. Dừng hẳn bằng `docker stop`.
 
-Checks after starting: containers pg, mongo and rabbit are Running; the 4 services and the Gateway are Running, each service with a Dapr sidecar (may be under hidden resources in the dashboard); sidecar logs show no RabbitMQ connection errors.
+Kiểm tra sau khi chạy: container pg, mongo, rabbit Running; 4 service và Gateway Running, mỗi service có sidecar Dapr (có thể nằm trong hidden resources của dashboard); log sidecar không báo lỗi RabbitMQ.
 
-## Ports
+## Port
 
-| Component | Port |
+| Thành phần | Port |
 |---|---|
-| Gateway | 5080 (fixed in `src/Gateway/Properties/launchSettings.json`, not in AppHost) |
-| Angular | 4200 (proxies `/api` → 5080 via `web/proxy.conf.json`) |
+| Gateway | 5080 (cố định trong `src/Gateway/Properties/launchSettings.json`, không đặt trong AppHost) |
+| Angular | 4200 (proxy `/api` → 5080 qua `web/proxy.conf.json`) |
 | Postgres / pgAdmin | 5432 / 5050 |
 | MongoDB / Mongo Express | 27017 / 8081 |
 | RabbitMQ / Management | 5672 / 15672 (guest/guest) |
 
-## Dev accounts
+## Tài khoản dev
 
-Created by `src/Services/IdentityApi/DbSeeder.cs`. Development only.
+Do `src/Services/IdentityApi/DbSeeder.cs` tạo. Chỉ dùng cho dev.
 
-| Email | Password | Role |
+| Email | Mật khẩu | Role |
 |---|---|---|
 | admin@insurance.local | Admin@123 | Admin |
 | uw@insurance.local | Uw@12345 | Underwriter |
 | member@insurance.local | Member@123 | Member |
 
-## Quick checks
+## Thử nhanh
 
-Always test through the Gateway (5080), not the services directly.
-- `test-identity-service.ps1`: login, `/me`, user list, Forbidden and Unauthorized cases.
-- `test-auth.ps1`: authorization checks on proposals, uw-cases, policies.
-- Pub/sub: `curl -X POST http://localhost:5080/api/proposals/test-publish`, then check the underwriting log for `UW received event`.
+Luôn thử qua Gateway (5080), không gọi thẳng service.
+- `test-identity-service.ps1`: login, `/me`, danh sách user, Forbidden và Unauthorized.
+- `test-auth.ps1`: kiểm tra phân quyền ở proposal, uw-cases, policies.
+- Pub/sub: `curl -X POST http://localhost:5080/api/proposals/test-publish`, rồi xem log underwriting có `UW received event`.

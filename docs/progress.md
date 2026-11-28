@@ -1,23 +1,24 @@
-# Progress
+# Tiến độ
 
-Last updated: 2026-11-28.
+Cập nhật lần cuối: 28/11/2026.
 
-## Done and verified
+## Đã xong và kiểm chứng
 
-- Docker + Aspire run Postgres, MongoDB, RabbitMQ and the 4 services, each with a Dapr sidecar.
-- Gateway (YARP) forwards the 4 prefixes on fixed port 5080. Angular calls `/api/...` through its proxy.
-- Pub/sub proposal → underwriting over RabbitMQ, with retry (3 times, 5 seconds apart) and a dead letter topic.
-- IdentityApi: login returns a JWT, `/me`, Admin can list and create users and change roles. Uses `EnsureCreated`, no migrations yet.
-- ProposalApi, UnderwritingApi and PolicyApi validate the JWT themselves; authorization verified through the Gateway.
+- Docker + Aspire chạy Postgres, MongoDB, RabbitMQ và 4 service, mỗi service có sidecar Dapr.
+- Gateway (YARP) chuyển tiếp 4 prefix, port cố định 5080. Angular gọi `/api/...` qua proxy.
+- Pub/sub proposal → underwriting qua RabbitMQ, có retry (3 lần, cách 5 giây) và dead letter topic.
+- IdentityApi: login trả JWT, `/me`, Admin xem, tạo user và đổi role. Dùng `EnsureCreated`, chưa có migrations.
+- ProposalApi, UnderwritingApi, PolicyApi tự kiểm tra JWT; phân quyền đã thử qua Gateway.
+- Repo đã chuyển hết comment trong code và script sang tiếng Anh.
 
-## Next
+## Việc làm tiếp
 
-1. Settle the domain design for Proposal, Underwriting and Policy (the files in `docs/domain/` are proposals).
-2. Move the `Roles` class into ServiceDefaults so all services share it (UnderwritingApi hardcodes the strings).
-3. Build ProposalApi (MongoDB): create a proposal, add members, submit → publish an event.
-4. Build UnderwritingApi: consume the event, open a UW case (deduplicated), underwriter decides → publish an event.
-5. Build PolicyApi: consume the decision, issue policies to members, members view their own policies.
-6. Angular: 4 pages (not started; the app is still the default CLI scaffold).
-7. Add test projects (none yet).
-8. Cleanup: remove `/ping`, `/secure-ping`, `POST /api/proposals/test-publish`, the Gateway's `/` "Hello World!", and the `*.http` files that still hold the `/weatherforecast` template.
-9. Move IdentityApi to EF migrations once its schema starts changing.
+1. Chốt thiết kế domain cho Proposal, Underwriting, Policy (các file trong `docs/domain/` đang là đề xuất).
+2. Chuyển lớp `Roles` sang ServiceDefaults để mọi service dùng chung (UnderwritingApi đang viết cứng chuỗi).
+3. Code ProposalApi (MongoDB): tạo proposal, thêm member, submit → publish event.
+4. Code UnderwritingApi: nhận event, tạo UW case (chống trùng), underwriter ra quyết định → publish event.
+5. Code PolicyApi: nhận quyết định, phát hành policy cho member, member xem policy của mình.
+6. Angular: 4 trang (chưa làm; app vẫn là khung CLI mặc định).
+7. Thêm project test (hiện chưa có).
+8. Dọn dẹp: xóa `/ping`, `/secure-ping`, `POST /api/proposals/test-publish`, `/` "Hello World!" ở Gateway, và các file `*.http` còn mẫu `/weatherforecast`.
+9. IdentityApi chuyển sang EF migrations khi schema bắt đầu đổi.

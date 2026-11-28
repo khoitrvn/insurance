@@ -1,17 +1,17 @@
-# 0002. Services communicate through Dapr, pub/sub over RabbitMQ
+# 0002. Giao tiếp giữa service qua Dapr, pub/sub bằng RabbitMQ
 
-Status: Accepted
+Trạng thái: Chấp nhận
 
-## Context
-Contexts need to tell each other when something happens (a proposal is submitted, a case is decided) without being tightly coupled.
+## Bối cảnh
+Các context cần báo cho nhau khi có việc xảy ra (proposal được submit, case có quyết định) mà không phụ thuộc chặt vào nhau.
 
-## Decision
-- Each service has a Dapr sidecar (AppHost: `WithDaprSidecar`). The default is asynchronous pub/sub; service invocation only when an immediate answer is truly needed.
-- The broker is RabbitMQ, component `pubsub` in `dapr/components/pubsub.yaml`.
-- Retry: 3 times, 5 seconds apart (`dapr/components/resiliency.yaml`), then the message goes to the `<topic>.dlq` topic.
+## Quyết định
+- Mỗi service có một Dapr sidecar (AppHost: `WithDaprSidecar`). Giao tiếp mặc định là pub/sub bất đồng bộ; service invocation chỉ dùng khi thật sự cần câu trả lời ngay.
+- Broker là RabbitMQ, component `pubsub` trong `dapr/components/pubsub.yaml`.
+- Retry: 3 lần, cách 5 giây (`dapr/components/resiliency.yaml`), sau đó đẩy sang topic `<topic>.dlq`.
 
-## Consequences
-- Service code only knows the Dapr API (`DaprClient`, `[Topic]`); the broker can change by changing the component.
-- Dapr delivers at least once: every handler must be idempotent.
-- The RabbitMQ component does not retry by default (`requeueInFailure` is false), so `resiliency.yaml` is required.
-- Verified 2026-11-28: a handler returning 500 was called 4 times, then the message went to the DLQ.
+## Hệ quả
+- Code service chỉ biết Dapr API (`DaprClient`, `[Topic]`), có thể đổi broker bằng cách đổi component.
+- Dapr giao ít nhất một lần: mọi handler phải idempotent.
+- Mặc định component RabbitMQ không retry (`requeueInFailure` là false), nên bắt buộc phải có `resiliency.yaml`.
+- Đã kiểm chứng 28/11/2026: handler trả 500 được gọi 4 lần rồi message vào DLQ.

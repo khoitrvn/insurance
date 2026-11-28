@@ -1,63 +1,63 @@
 # Underwriting context
 
-Status: **no business code yet.** A test subscriber for `proposal.uw-requested` exists (it only logs). Everything below is a **design proposal**.
+Trạng thái: **chưa có code nghiệp vụ.** Đã có subscriber thử nhận `proposal.uw-requested` (chỉ ghi log). Nội dung dưới đây là **đề xuất thiết kế**.
 
-## Responsibility
+## Trách nhiệm
 
-Assess the risk of each insured member in a proposal and make a decision.
+Thẩm định rủi ro cho từng người được bảo hiểm trong proposal và ra quyết định.
 
 ## Ubiquitous language
 
-| Term | Meaning |
+| Thuật ngữ | Nghĩa |
 |---|---|
-| UW case | Underwriting case, opened for one proposal |
-| Underwriter | The person who assesses (role `Underwriter`) |
-| Decision | The outcome for one insured member: Accepted or Declined |
+| UW case | Hồ sơ thẩm định, mở cho một proposal |
+| Underwriter | Người thẩm định (role `Underwriter`) |
+| Decision | Kết quả thẩm định cho một insured member: Accepted hoặc Declined |
 
-## Aggregate (proposed)
+## Aggregate (đề xuất)
 
-**UwCase** (aggregate root, Postgres table)
-- `Id`, `ProposalId` (**unique**, used to deduplicate events), `AssignedUnderwriterId`, `Status`, `OpenedAt`, `DecidedAt`
-- `Items`: one row per insured member (`MemberId`, details needed for assessment, `Decision`, `Reason`)
+**UwCase** (aggregate root, bảng Postgres)
+- `Id`, `ProposalId` (**unique**, dùng để chống trùng event), `AssignedUnderwriterId`, `Status`, `OpenedAt`, `DecidedAt`
+- `Items`: mỗi insured member một dòng (`MemberId`, thông tin cần thẩm định, `Decision`, `Reason`)
 
-States:
+Trạng thái:
 ```
-Open ──assign──▶ InReview ──decide (all members)──▶ Decided
+Open ──assign──▶ InReview ──decide (đủ mọi member)──▶ Decided
 ```
 
-## Rules (proposed)
+## Quy tắc (đề xuất)
 
-- One UW case per proposal. Receiving the same event again (Dapr delivers at least once) is ignored and returns 200.
-- Only Underwriter or Admin can view and work on cases.
-- A case moves to `Decided` only when every member has a decision. A decline must include a reason.
-- Data needed for assessment comes from the event payload (event-carried state transfer), never by calling back Proposal.
+- Mỗi proposal chỉ có một UW case. Nhận lại cùng event (Dapr giao ít nhất một lần) thì bỏ qua và trả 200.
+- Chỉ Underwriter hoặc Admin xem và xử lý case.
+- Case chỉ chuyển sang `Decided` khi mọi member đều đã có quyết định. Decline phải kèm lý do.
+- Dữ liệu cần để thẩm định lấy từ payload event (event-carried state transfer), không gọi ngược Proposal.
 
-## Events
+## Event
 
-| Direction | Event | When |
+| Hướng | Event | Khi nào |
 |---|---|---|
-| Consume | `proposal.uw-requested` | Open a UW case |
-| Publish | `underwriting.case-decided` | The case moves to `Decided` |
+| Consume | `proposal.uw-requested` | Mở UW case |
+| Publish | `underwriting.case-decided` | Case chuyển sang `Decided` |
 
-Payload details: [../events.md](../events.md).
+Chi tiết payload: [../events.md](../events.md).
 
-## API (proposed)
+## API (đề xuất)
 
-| Method | Path | Access |
+| Method | Đường dẫn | Quyền |
 |---|---|---|
 | GET | `/api/uw-cases?status=Open` | Underwriter, Admin |
 | GET | `/api/uw-cases/{id}` | Underwriter, Admin |
-| POST | `/api/uw-cases/{id}/assign` | Underwriter (takes the case) |
-| POST | `/api/uw-cases/{id}/items/{memberId}/decision` | Assigned underwriter |
-| POST | `/api/uw-cases/{id}/complete` | Assigned underwriter |
+| POST | `/api/uw-cases/{id}/assign` | Underwriter (nhận case về mình) |
+| POST | `/api/uw-cases/{id}/items/{memberId}/decision` | Underwriter được giao |
+| POST | `/api/uw-cases/{id}/complete` | Underwriter được giao |
 
-Event endpoint: `POST /events/uw-requested` (with DLQ `/events/uw-requested-dlq`), already in `Program.cs`.
+Endpoint nhận event: `POST /events/uw-requested` (kèm DLQ `/events/uw-requested-dlq`), đã có trong `Program.cs`.
 
-## Storage
+## Lưu trữ
 
-Postgres `uwdb`, EF Core. Unique index on `ProposalId`.
+Postgres `uwdb`, EF Core. Unique index trên `ProposalId`.
 
-## Open questions
+## Câu hỏi mở
 
-1. Is an "accepted with conditions" decision needed (extra premium, exclusions), or only Accepted/Declined?
-2. Are there automatic rules (e.g. age > 65 always needs manual review)?
+1. Có cần thêm quyết định "chấp nhận có điều kiện" (tăng phí, loại trừ) hay chỉ Accepted/Declined?
+2. Có quy tắc tự động (ví dụ tuổi > 65 thì luôn cần xem thủ công) không?

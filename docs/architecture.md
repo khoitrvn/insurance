@@ -1,6 +1,6 @@
-# Architecture
+# Kiến trúc
 
-An insurance back office split into microservices by bounded context. Aspire orchestrates everything, Dapr connects the services, Docker runs the infrastructure.
+Hệ thống back office bảo hiểm, chia thành microservice theo bounded context. Aspire điều phối toàn bộ, Dapr nối các service với nhau, Docker chạy hạ tầng.
 
 ## Context map
 
@@ -16,37 +16,37 @@ An insurance back office split into microservices by bounded context. Aspire orc
      │              │   event      ▲   event      ▲
      │ JWT          └──────────────┘──────────────┘
      ▼                 Dapr pub/sub (RabbitMQ)
- every service validates the JWT itself with a shared key
+ mọi service tự kiểm tra JWT bằng khóa chung
 ```
 
-| Context | Project | Database | Gateway prefix | Responsibility | Details |
+| Context | Project | Database | Prefix Gateway | Trách nhiệm | Chi tiết |
 |---|---|---|---|---|---|
-| Identity | `src/Services/IdentityApi` | Postgres `identitydb` | `/api/identity` | Users, roles, issuing JWTs | [domain/identity.md](domain/identity.md) |
-| Proposal | `src/Services/ProposalApi` | MongoDB `proposaldb` | `/api/proposals` | Insurance proposals and their member lists | [domain/proposal.md](domain/proposal.md) |
-| Underwriting | `src/Services/UnderwritingApi` | Postgres `uwdb` | `/api/uw-cases` | Underwriting (UW cases) and decisions | [domain/underwriting.md](domain/underwriting.md) |
-| Policy | `src/Services/PolicyApi` | Postgres `policydb` | `/api/policies` | Policies per member | [domain/policy.md](domain/policy.md) |
+| Identity | `src/Services/IdentityApi` | Postgres `identitydb` | `/api/identity` | User, role, cấp JWT | [domain/identity.md](domain/identity.md) |
+| Proposal | `src/Services/ProposalApi` | MongoDB `proposaldb` | `/api/proposals` | Hồ sơ yêu cầu bảo hiểm và danh sách member | [domain/proposal.md](domain/proposal.md) |
+| Underwriting | `src/Services/UnderwritingApi` | Postgres `uwdb` | `/api/uw-cases` | Thẩm định (UW case), ra quyết định | [domain/underwriting.md](domain/underwriting.md) |
+| Policy | `src/Services/PolicyApi` | Postgres `policydb` | `/api/policies` | Hợp đồng của từng member | [domain/policy.md](domain/policy.md) |
 
-Relationships between contexts (upstream → downstream):
-- Identity → all: provides identity through the JWT (`member_id`, `role`). Other contexts store only `member_id` and never copy user data.
-- Proposal → Underwriting: Proposal publishes an event, Underwriting opens a UW case.
-- Underwriting → Policy: Underwriting publishes its decision, Policy issues policies.
-- End-to-end flow and event catalog: [events.md](events.md).
+Quan hệ giữa các context (upstream → downstream):
+- Identity → tất cả: cung cấp danh tính qua JWT (`member_id`, `role`). Các context khác chỉ lưu `member_id`, không sao chép dữ liệu user.
+- Proposal → Underwriting: Proposal publish event, Underwriting mở UW case.
+- Underwriting → Policy: Underwriting publish quyết định, Policy phát hành hợp đồng.
+- Luồng end-to-end và danh mục event: [events.md](events.md).
 
-## Principles
+## Nguyên tắc
 
-1. **Database per service.** No service reads another service's database ([ADR 0001](adr/0001-database-per-service.md)).
-2. **Services talk only through Dapr.** Pub/sub for events (the default); service invocation only when a synchronous answer is truly needed ([ADR 0002](adr/0002-dapr-pubsub-rabbitmq.md)).
-3. **All external requests go through the Gateway.** Each service serves only its own prefix. A new prefix needs a route and a cluster in `src/Gateway/appsettings.json`.
-4. **Each service validates the JWT itself** with `builder.AddJwtAuth()` and never calls Identity ([ADR 0003](adr/0003-jwt-validated-per-service.md)).
+1. **Database per service.** Không service nào đọc database của service khác ([ADR 0001](adr/0001-database-per-service.md)).
+2. **Giao tiếp giữa service chỉ qua Dapr.** Pub/sub cho event (mặc định), service invocation chỉ khi thật sự cần câu trả lời đồng bộ ([ADR 0002](adr/0002-dapr-pubsub-rabbitmq.md)).
+3. **Mọi request từ bên ngoài đi qua Gateway.** Mỗi service chỉ phục vụ prefix của mình. Thêm prefix mới phải thêm route và cluster trong `src/Gateway/appsettings.json`.
+4. **Mỗi service tự kiểm tra JWT** bằng `builder.AddJwtAuth()`, không gọi Identity ([ADR 0003](adr/0003-jwt-validated-per-service.md)).
 
-## Key files
+## Các file quan trọng
 
-- `src/AppHost/AppHost.cs`: declares the containers (pg, mongo, rabbit), databases, the 4 services with Dapr sidecars, the Gateway and Angular. Resource names (`identity`, `proposal`, `underwriting`, `policy`) are the service discovery names the Gateway uses (`http://identity`, ...).
-- `src/ServiceDefaults/Extensions.cs`: OpenTelemetry, health checks (`/health`, `/alive`), service discovery, HttpClient resilience.
+- `src/AppHost/AppHost.cs`: khai báo container (pg, mongo, rabbit), database, 4 service kèm Dapr sidecar, Gateway, Angular. Tên resource (`identity`, `proposal`, `underwriting`, `policy`) chính là tên service discovery mà Gateway dùng (`http://identity`...).
+- `src/ServiceDefaults/Extensions.cs`: OpenTelemetry, health check (`/health`, `/alive`), service discovery, resilience cho HttpClient.
 - `src/ServiceDefaults/JwtExtensions.cs`: `AddJwtAuth()`, issuer/audience `insurance`.
-- `src/Gateway/appsettings.json`: YARP routes.
-- `dapr/components/pubsub.yaml`, `dapr/components/resiliency.yaml`: components shared by every sidecar.
+- `src/Gateway/appsettings.json`: route YARP.
+- `dapr/components/pubsub.yaml`, `dapr/components/resiliency.yaml`: component dùng chung cho mọi sidecar.
 
-## Service Program.cs skeleton
+## Khung Program.cs của một service
 
-Fixed order: `AddServiceDefaults()` → `AddJwtAuth()` → register services (`AddDaprClient()`, DbContext, ...) → `Build()` → `MapDefaultEndpoints()` → `UseAuthentication()` → `UseAuthorization()` → endpoints. Minimal APIs, no controllers. Never add `UseHttpsRedirection()` (see [troubleshooting.md](troubleshooting.md)).
+Thứ tự cố định: `AddServiceDefaults()` → `AddJwtAuth()` → đăng ký service (`AddDaprClient()`, DbContext...) → `Build()` → `MapDefaultEndpoints()` → `UseAuthentication()` → `UseAuthorization()` → endpoint. Dùng minimal API, không controller. Không thêm `UseHttpsRedirection()` (xem [troubleshooting.md](troubleshooting.md)).

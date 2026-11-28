@@ -1,59 +1,59 @@
 # Policy context
 
-Status: **no business code yet.** Everything below is a **design proposal**.
+Trạng thái: **chưa có code nghiệp vụ.** Nội dung dưới đây là **đề xuất thiết kế**.
 
-## Responsibility
+## Trách nhiệm
 
-Issue and manage insurance policies for each accepted member.
+Phát hành và quản lý hợp đồng bảo hiểm (policy) cho từng member được chấp nhận.
 
 ## Ubiquitous language
 
-| Term | Meaning |
+| Thuật ngữ | Nghĩa |
 |---|---|
-| Policy | The insurance contract of one member |
-| Policy number | The user-facing contract number (distinct from the technical `Id`) |
-| Issue | Create a policy after underwriting accepts the member |
+| Policy | Hợp đồng bảo hiểm của một member |
+| Policy number | Số hợp đồng, người dùng nhìn thấy (khác `Id` kỹ thuật) |
+| Issue | Phát hành policy sau khi underwriting chấp nhận |
 
-## Aggregate (proposed)
+## Aggregate (đề xuất)
 
-**Policy** (aggregate root, Postgres table)
+**Policy** (aggregate root, bảng Postgres)
 - `Id`, `PolicyNumber` (unique), `MemberId`, `ProposalId`, `Plan`, `SumInsured`, `EffectiveDate`, `ExpiryDate`, `Status`
 
-States:
+Trạng thái:
 ```
-Active ──expires──▶ Expired
-   └──cancel──▶ Cancelled
+Active ──hết hạn──▶ Expired
+   └──hủy──▶ Cancelled
 ```
 
-## Rules (proposed)
+## Quy tắc (đề xuất)
 
-- Each member Accepted in a proposal gets exactly one policy. Unique (`ProposalId`, `MemberId`) to deduplicate events.
-- A member sees only their own policies (compared against `member_id` in the token). Admin sees all.
-- A policy is not edited after issue; changes are a separate process (endorsement), out of scope for now.
+- Mỗi member được Accepted trong một proposal nhận đúng một policy. Unique (`ProposalId`, `MemberId`) để chống trùng event.
+- Member chỉ xem được policy của mình (so `member_id` trong token). Admin xem tất cả.
+- Policy không sửa sau khi phát hành; thay đổi là nghiệp vụ riêng (endorsement), để sau.
 
-## Events
+## Event
 
-| Direction | Event | When |
+| Hướng | Event | Khi nào |
 |---|---|---|
-| Consume | `underwriting.case-decided` | Issue policies for Accepted members |
-| Publish | `policy.issued` | Each policy is issued |
+| Consume | `underwriting.case-decided` | Phát hành policy cho các member Accepted |
+| Publish | `policy.issued` | Mỗi policy được phát hành |
 
-Payload details: [../events.md](../events.md).
+Chi tiết payload: [../events.md](../events.md).
 
-## API (proposed)
+## API (đề xuất)
 
-| Method | Path | Access |
+| Method | Đường dẫn | Quyền |
 |---|---|---|
 | GET | `/api/policies/mine` | Member |
-| GET | `/api/policies/{id}` | Policy owner or Admin |
+| GET | `/api/policies/{id}` | Chủ policy hoặc Admin |
 | GET | `/api/policies` | Admin |
 | POST | `/api/policies/{id}/cancel` | Admin |
 
-## Storage
+## Lưu trữ
 
 Postgres `policydb`, EF Core.
 
-## Open questions
+## Câu hỏi mở
 
-1. Policy needs `Plan` and `SumInsured` from the proposal: carried in the `underwriting.case-decided` payload, or should Policy also consume `proposal.uw-requested`?
-2. Are premiums and payments in scope, or outside this learning project?
+1. Policy cần `Plan`, `SumInsured` từ proposal: lấy từ payload `underwriting.case-decided` (Underwriting mang theo), hay Policy tự nghe thêm `proposal.uw-requested`?
+2. Có tính phí (premium) và thanh toán không, hay ngoài phạm vi bản học?
